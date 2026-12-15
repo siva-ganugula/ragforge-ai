@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project additions ---
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+docker-compose.override.yml
+postgres_data/
+opensearch_data/
+ollama_data/
+redis_data/
+data/
+*.pdf
+models/
