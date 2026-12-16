@@ -34,11 +34,18 @@ API docs: http://localhost:8000/docs
 ## Docker setup
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Builds the API image: Python 3.12 slim, dependencies installed with uv from `uv.lock` |
+| `Dockerfile` | Multi-stage build: dependencies are installed with uv in a builder stage, then only the virtual environment and app code are copied into a clean `python:3.12-slim` image |
 | `.dockerignore` | Keeps `.git`, `.venv`, `.env` and caches out of the image |
 | `compose.yml` | Runs the `api` service on port 8000 with a health check |
 
-The current Dockerfile is single-stage. A multi-stage version is planned in a separate branch.
+The final image contains no build tools, so it is smaller and safer to run.
+
+### Useful Docker commands
+```bash
+docker images ragforge-api    # image size
+docker compose logs api       # container logs
+docker compose down           # stop and remove containers
+```
 
 ## Tests and linting
 ```bash
