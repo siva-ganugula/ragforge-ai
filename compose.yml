@@ -3,6 +3,8 @@ name: ragforge
 services:
   api:
     build: .
+    environment:
+      DATABASE_URL: postgresql://ragforge:ragforge_dev@postgres:5432/ragforge
     ports:
       - "8000:8000"
     depends_on:
