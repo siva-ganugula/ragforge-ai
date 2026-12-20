@@ -5,10 +5,13 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://ragforge:ragforge_dev@postgres:5432/ragforge
+      OPENSEARCH_URL: http://opensearch:9200
     ports:
       - "8000:8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      opensearch:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
