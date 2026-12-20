@@ -5,16 +5,16 @@ FastAPI backend for a production-style RAG (retrieval-augmented generation) syst
 ## Requirements
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (about 8 GB of memory recommended)
 
 ## Run locally (without Docker)
 ```bash
 uv sync
 uv run uvicorn app.main:app --reload
 ```
-The app expects PostgreSQL on `localhost:5432`. Start only the database with:
+The app expects PostgreSQL on `localhost:5432` and OpenSearch on `localhost:9200`. Start only those two with:
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres opensearch
 ```
 
 ## Run with Docker
@@ -33,20 +33,27 @@ curl http://localhost:8000/api/v1/health
 ```
 Expected response: `{"status":"ok"}`
 
-Database check:
+API docs: http://localhost:8000/docs
+
+### Health endpoints
+| Endpoint | Checks | Result |
+|---|---|---|
+| `GET /api/v1/health` | The API process is running | `200` |
+| `GET /api/v1/health/db` | The API can reach PostgreSQL | `200` if reachable, `503` if not |
+| `GET /api/v1/health/opensearch` | The API can reach OpenSearch | `200` if reachable, `503` if not |
+
 ```bash
 curl http://localhost:8000/api/v1/health/db
+curl http://localhost:8000/api/v1/health/opensearch
 ```
-Expected response: `{"status":"ok","database":"ok"}`. If PostgreSQL is unreachable, the endpoint returns `503`.
-
-API docs: http://localhost:8000/docs
+Expected responses: `{"status":"ok","database":"ok"}` and `{"status":"ok","opensearch":"ok"}`.
 
 ## Docker setup
 | File | Purpose |
 |---|---|
 | `Dockerfile` | Multi-stage build: dependencies are installed with uv in a builder stage, then only the virtual environment and app code are copied into a clean `python:3.12-slim` image |
 | `.dockerignore` | Keeps `.git`, `.venv`, `.env` and caches out of the image |
-| `compose.yml` | Runs the `api` and `postgres` services with health checks. The API starts only after PostgreSQL is healthy |
+| `compose.yml` | Runs the `api`, `postgres` and `opensearch` services with health checks. The API starts only after PostgreSQL and OpenSearch are healthy |
 
 The final image contains no build tools, so it is smaller and safer to run.
 
@@ -66,10 +73,7 @@ Open a SQL shell:
 docker compose exec postgres psql -U ragforge -d ragforge
 ```
 
-
-
 ### Search (OpenSearch)
-
 OpenSearch 2.19 runs as the `opensearch` service on a single node. Security is disabled, so use it for **local development only**.
 
 | Setting | Value |
@@ -101,6 +105,7 @@ GET _cluster/health
 ```bash
 docker images ragforge-api    # image size
 docker compose logs api       # container logs
+docker stats --no-stream      # memory use per container
 docker compose down           # stop and remove containers (data is kept)
 ```
 
@@ -116,7 +121,8 @@ app/
 ├── main.py          # creates the FastAPI app
 ├── config.py        # settings from .env
 ├── db.py            # database connection check
-├── api/             # endpoints (health, health/db)
+├── search.py        # OpenSearch connection check
+├── api/             # endpoints (health, health/db, health/opensearch)
 ├── ingestion/       # fetching and parsing documents
 ├── rag/             # retrieval and answer generation
 ├── embeddings.py
@@ -135,8 +141,9 @@ cp .env.example .env
 | Variable | Purpose | Default |
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://ragforge:ragforge_dev@localhost:5432/ragforge` |
+| `OPENSEARCH_URL` | OpenSearch address | `http://localhost:9200` |
 
-In Docker, `compose.yml` sets `DATABASE_URL` to use the host `postgres`.
+In Docker, `compose.yml` sets these to use the hosts `postgres` and `opensearch`.
 
 ## Contributing
 - Never push directly to `main`.
