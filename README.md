@@ -66,6 +66,37 @@ Open a SQL shell:
 docker compose exec postgres psql -U ragforge -d ragforge
 ```
 
+
+
+### Search (OpenSearch)
+
+OpenSearch 2.19 runs as the `opensearch` service on a single node. Security is disabled, so use it for **local development only**.
+
+| Setting | Value |
+|---|---|
+| Host | `localhost` (from your Mac) or `opensearch` (from other containers) |
+| Port | `9200` |
+| Data | Named volume `opensearch_data` |
+
+```bash
+curl "http://localhost:9200/_cluster/health?pretty"
+```
+A `yellow` status is normal on a single node (replica shards have no second node to go to).
+
+### OpenSearch Dashboards (web UI)
+
+Dashboards runs as the `opensearch-dashboards` service and starts after OpenSearch is healthy.
+
+| Setting | Value |
+|---|---|
+| URL | http://localhost:5601 |
+| Run queries | Menu → Management → **Dev Tools** |
+
+Example in Dev Tools:
+```
+GET _cluster/health
+```
+
 ### Useful Docker commands
 ```bash
 docker images ragforge-api    # image size
