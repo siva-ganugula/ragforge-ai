@@ -34,5 +34,49 @@ services:
       timeout: 5s
       retries: 10
 
+
+  #opensearch is the service name. other containers reach it at the hostname opensearch (for example http://opensearch:9200).
+  opensearch:
+    # which image to run. opensearchproject is the publisher, opensearch is the image, 2.19.0 is the version pinned to that image. so everyone gets the same version(which can be change if needed).
+    image: opensearchproject/opensearch:2.19.0
+    environment:
+      # openSearch normally looks for other nodes to form a cluster. This says "I'm alone", so it starts without waiting for peers.
+      - discovery.type=single-node
+      # Turns off passwords and HTTPS. This makes local development simple (plain http://localhost:9200). Never do this on a public server.
+      - DISABLE_SECURITY_PLUGIN=true
+      # Skips the demo security certificates the image would otherwise install. Since security is off, they aren't needed.
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      # OpenSearch runs on Java. -Xms is the starting memory and -Xmx is the maximum, both 512 MB. Without this it may grab a lot of RAM. Keeping both equal avoids resizing.
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      # Ask OpenSearch to lock its memory in RAM (no swapping to disk).
+      # Linux must allow this, which is what the memlock ulimit below does.
+      - BOOTSTRAP.MEMORY_LOCK=true
+
+    # ulimits: Linux per-process resource caps, overridden for this container only.
+    # They raise permissions, not hardware: no extra RAM or CPU is allocated.
+    # OpenSearch needs higher values than the Linux defaults (see OpenSearch docs).
+    ulimits:
+      memlock:           # Max memory the process may lock (pin) in RAM so Linux can't swap it to disk.
+        soft: -1         # which makes search very slow). -1 = unlimited.
+        hard: -1         # soft = limit in effect now; hard = ceiling it can be raised to.
+      nofile:            # Max files the process may have open at once.
+        soft: 65536      # Default is ~1024. OpenSearch keeps many index files open.
+        hard: 65536
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s     # How often Docker runs the check
+      timeout: 10s      # How long Docker waits for one check to answer before calling it failed
+      retries: 5        # How many failed checks in a row before the container is marked unhealthy
+      start_period: 60s # A grace time after startup where failures are not counted
+    # If this container crashes, Docker starts it again automatically.
+    # If we stop it ourselves (docker compose stop/down), it stays stopped.
+    restart: unless-stopped
+    
+
 volumes:
   postgres_data:
+  opensearch_data:
