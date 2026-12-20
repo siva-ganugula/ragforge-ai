@@ -79,6 +79,27 @@ services:
     # If we stop it ourselves (docker compose stop/down), it stays stopped.
     restart: unless-stopped
     
+    
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.19.0
+    # Web UI for browsing and querying OpenSearch. Open http://localhost:5601
+    ports:
+      - "5601:5601"
+    environment:
+      # Where to find OpenSearch. "opensearch" is the service name on Compose's network.
+      - OPENSEARCH_HOSTS=http://opensearch:9200
+      # Turn off the login screen, because OpenSearch security is off too (dev only).
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    depends_on:
+      opensearch:
+        condition: service_healthy   # start only after OpenSearch is healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
 
 volumes:
   postgres_data:

@@ -87,6 +87,20 @@ curl "http://localhost:9200/_cluster/health?pretty"
 ```
 A `yellow` status is normal on a single node (replica shards have no second node to go to).
 
+### OpenSearch Dashboards (web UI)
+
+Dashboards runs as the `opensearch-dashboards` service and starts after OpenSearch is healthy.
+
+| Setting | Value |
+|---|---|
+| URL | http://localhost:5601 |
+| Run queries | Menu → Management → **Dev Tools** |
+
+Example in Dev Tools:
+```
+GET _cluster/health
+```
+
 ### Useful Docker commands
 ```bash
 docker images ragforge-api    # image size
