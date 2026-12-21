@@ -236,3 +236,6 @@ redis_data/
 data/
 *.pdf
 models/
+
+# Miscellaneous 
+.DS_Store
